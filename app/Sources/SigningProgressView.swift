@@ -48,19 +48,20 @@ struct SigningProgressView: View {
     @State private var glow = false
 
     var body: some View {
-        ZStack {
-            background
-            VStack(spacing: 0) {
-                header
-                Spacer(minLength: 12)
-                mainCard
-                Spacer(minLength: 12)
-                footer
-            }
-            .padding(.horizontal, 22)
-            .padding(.vertical, 18)
+        VStack(spacing: 0) {
+            header
+            Spacer(minLength: 12)
+            mainCard
+            Spacer(minLength: 12)
+            footer
         }
-        .ignoresSafeArea()
+        .padding(.horizontal, 22)
+        .padding(.vertical, 18)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // The decorative circles have fixed sizes larger than an iPhone.
+        // Keeping them in a background prevents them from widening the layout
+        // and pushing the success card beyond the screen edges.
+        .background(background.ignoresSafeArea())
         .onAppear {
             withAnimation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.8)) {
                 appeared = true
@@ -101,7 +102,6 @@ struct SigningProgressView: View {
             LinearGradient(colors: [.clear, Color.black.opacity(0.35)],
                            startPoint: .center, endPoint: .bottom)
         }
-        .ignoresSafeArea()
     }
 
     private var header: some View {
