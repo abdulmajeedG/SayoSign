@@ -465,3 +465,6 @@
 "You're up to date" = "最新の状態です";
 
 "Could not import this IPA. %@" = "この IPA を読み込めませんでした。%@";
+
+"days" = "日";
+"Change certificate" = "証明書を変更";

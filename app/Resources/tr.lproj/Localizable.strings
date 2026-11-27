@@ -465,3 +465,6 @@
 "You're up to date" = "Güncelsiniz";
 
 "Could not import this IPA. %@" = "Bu IPA içe aktarılamadı. %@";
+
+"days" = "gün";
+"Change certificate" = "Sertifikayı değiştir";

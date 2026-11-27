@@ -465,3 +465,6 @@
 "You're up to date" = "أنت تستخدم أحدث إصدار";
 
 "Could not import this IPA. %@" = "تعذّر استيراد ملف IPA هذا. %@";
+
+"days" = "أيام";
+"Change certificate" = "تغيير الشهادة";

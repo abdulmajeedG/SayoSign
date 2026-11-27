@@ -10,6 +10,8 @@ struct LibraryView: View {
     @State private var setup = false
     @State private var search = ""
     @State private var showUpdates = false
+    @State private var now = Date()
+    @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var updates = UpdateStore.shared
 
     var filteredLibrary: [LibraryApp] {
@@ -24,12 +26,6 @@ struct LibraryView: View {
         }
     }
 
-    var greeting: String {
-        let hour = Calendar.current.component(.hour, from: Date())
-        if hour < 12 { return L("Good morning") }
-        if hour < 18 { return L("Good afternoon") }
-        return L("Good evening")
-    }
 
     var body: some View {
         NavigationView {
@@ -72,6 +68,13 @@ struct LibraryView: View {
             }
         }
         .navigationViewStyle(.stack)
+        .onAppear { now = Date() }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { now = Date() }
+        }
+        .onReceive(Timer.publish(every: 60, on: .main, in: .common).autoconnect()) { date in
+            now = date
+        }
     }
 
     // MARK: - Header
@@ -102,7 +105,7 @@ struct LibraryView: View {
                 .font(.system(size: 10.5, weight: .bold, design: .rounded))
                 .tracking(1.6)
                 .foregroundColor(Theme.coral)
-            Text(greeting)
+            Text(L(Greeting.key(for: now)))
                 .font(SayoType.hero)
                 .foregroundColor(Theme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -120,102 +123,118 @@ struct LibraryView: View {
     @ViewBuilder
     private var certificateHero: some View {
         if let c = state.selectedCertificate {
-            VStack(alignment: .leading, spacing: 0) {
-                ZStack(alignment: .topTrailing) {
-                    RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
-                        .fill(Theme.inkGradient)
-                    // Ribbon-like decoration, subtle enough to keep text readable.
-                    Bow()
-                        .fill(Color.white.opacity(0.055))
-                        .frame(width: 210, height: 190)
-                        .rotationEffect(.degrees(-16))
-                        .offset(x: 52, y: -26)
-                        .allowsHitTesting(false)
-                    Circle()
-                        .stroke(Color.white.opacity(0.07), lineWidth: 1)
-                        .frame(width: 170, height: 170)
-                        .offset(x: 54, y: 44)
-                        .allowsHitTesting(false)
-                    LinearGradient(colors: [Color.white.opacity(0.13), .clear],
-                                   startPoint: .topLeading, endPoint: .center)
-                        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
-                        .allowsHitTesting(false)
+            let team = c.profile.teamName.isEmpty ? c.details.organization : c.profile.teamName
+            let showTeam = !team.trimmingCharacters(in: .whitespaces).isEmpty
+                && team.caseInsensitiveCompare(c.nickname) != .orderedSame
 
-                    VStack(alignment: .leading, spacing: 14) {
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(L("Active certificate").uppercased())
-                                    .font(.system(size: 9.5, weight: .bold, design: .rounded))
-                                    .tracking(1.3)
-                                    .foregroundColor(.white.opacity(0.62))
-                                Text(c.nickname)
-                                    .font(.system(.title3, design: .rounded).weight(.bold))
-                                    .foregroundColor(.white)
-                                    .lineLimit(1)
-                                Text(c.profile.teamName.isEmpty ? c.details.organization : c.profile.teamName)
-                                    .font(SayoType.caption)
-                                    .foregroundColor(.white.opacity(0.62))
-                                    .lineLimit(1)
-                            }
-                            Spacer(minLength: 8)
-                            Button {
-                                Haptics.selection()
-                                state.tab = 1
-                            } label: {
-                                Text(L("Change"))
-                                    .font(.system(size: 11, weight: .semibold, design: .rounded))
-                                    .foregroundColor(.white)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 7)
-                                    .background(Capsule().fill(Color.white.opacity(0.16)))
-                                    .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 0.6))
-                            }
-                            .buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(L("Active certificate").uppercased())
+                            .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                            .tracking(1.3)
+                            .foregroundColor(.white.opacity(0.58))
+                        Text(c.nickname)
+                            .font(.system(.title2, design: .rounded).weight(.bold))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        if showTeam {
+                            Text(team)
+                                .font(SayoType.caption)
+                                .foregroundColor(.white.opacity(0.58))
+                                .lineLimit(1)
                         }
-
-                        HStack(spacing: 8) {
+                        HStack(spacing: 7) {
                             Circle()
                                 .fill(statusColor(c))
                                 .frame(width: 7, height: 7)
-                                .shadow(color: statusColor(c).opacity(0.8), radius: 4)
+                                .shadow(color: statusColor(c).opacity(0.85), radius: 4)
                             Text(statusText(c))
                                 .font(.system(size: 11.5, weight: .semibold, design: .rounded))
-                                .foregroundColor(.white.opacity(0.9))
-                            Text("·").foregroundColor(.white.opacity(0.35))
-                            Text(LF("%d days left", c.daysLeft))
-                                .font(SayoType.micro)
-                                .foregroundColor(.white.opacity(0.68))
-                            Spacer()
+                                .foregroundColor(.white.opacity(0.92))
                             Pill(text: c.profile.isWildcard ? L("Wildcard") : L("Explicit ID"),
-                                 color: .white.opacity(0.85))
-                                .opacity(0.9)
+                                 color: .white.opacity(0.86))
+                                .opacity(0.92)
                         }
+                        .padding(.top, 3)
+                    }
 
-                        VStack(spacing: 6) {
-                            GeometryReader { geo in
-                                ZStack(alignment: .leading) {
-                                    Capsule().fill(Color.white.opacity(0.14))
-                                    Capsule()
-                                        .fill(Color.white.opacity(0.86))
-                                        .frame(width: max(4, geo.size.width * validity(c)))
-                                }
-                            }
-                            .frame(height: 4)
-                            HStack {
-                                Text(c.ocspChecked == nil ? L("Checking…") : L("Verified with Apple"))
-                                    .font(.system(size: 9.5, weight: .medium, design: .rounded))
-                                    .foregroundColor(.white.opacity(0.48))
-                                Spacer()
-                                Text(LF("Expires %@", dateFormatter.string(from: c.expires)))
-                                    .font(.system(size: 9.5, weight: .medium, design: .rounded))
-                                    .foregroundColor(.white.opacity(0.58))
-                            }
+                    Spacer(minLength: 8)
+
+                    VStack(alignment: .trailing, spacing: 8) {
+                        Button {
+                            Haptics.selection()
+                            state.tab = 1
+                        } label: {
+                            Text(L("Change"))
+                                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                                .foregroundColor(.white.opacity(0.92))
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 6)
+                                .background(Capsule().fill(Color.white.opacity(0.13)))
+                                .overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 0.6))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(L("Change certificate"))
+
+                        VStack(alignment: .trailing, spacing: 0) {
+                            Text("\(c.daysLeft)")
+                                .font(.system(size: 30, weight: .bold, design: .rounded))
+                                .monospacedDigit()
+                                .foregroundColor(.white)
+                            Text(L("days"))
+                                .font(.system(size: 8.5, weight: .semibold, design: .rounded))
+                                .foregroundColor(.white.opacity(0.55))
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(LF("%d days left", c.daysLeft))
+                    }
+                }
+
+                VStack(spacing: 6) {
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.white.opacity(0.13))
+                            Capsule()
+                                .fill(LinearGradient(colors: [Color.white.opacity(0.95), Theme.peach.opacity(0.9)],
+                                                     startPoint: .leading, endPoint: .trailing))
+                                .frame(width: max(4, geo.size.width * validity(c)))
                         }
                     }
-                    .padding(18)
+                    .frame(height: 4)
+
+                    HStack(spacing: 8) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "checkmark.seal.fill")
+                                .font(.system(size: 8.5, weight: .semibold))
+                            Text(c.ocspChecked == nil ? L("Checking…") : L("Verified with Apple"))
+                                .lineLimit(1)
+                        }
+                        .foregroundColor(.white.opacity(0.52))
+                        Spacer(minLength: 8)
+                        Text(LF("Expires %@", certificateExpiry(c.expires)))
+                            .foregroundColor(.white.opacity(0.62))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.82)
+                    }
+                    .font(.system(size: 9.5, weight: .medium, design: .rounded))
                 }
-                .frame(minHeight: 178)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(18)
+            .background(certificateBackground)
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .stroke(
+                        LinearGradient(colors: [Color.white.opacity(0.26),
+                                                Theme.coral.opacity(0.24),
+                                                Color.white.opacity(0.05)],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing),
+                        lineWidth: 0.9
+                    )
+            )
+            .shadow(color: Theme.coral.opacity(0.18), radius: 20, y: 12)
             .contentShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
             .onTapGesture {
                 Haptics.light()
@@ -487,6 +506,41 @@ struct LibraryView: View {
         }
     }
 
+    private var certificateBackground: some View {
+        GeometryReader { geo in
+            ZStack {
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(LinearGradient(colors: [
+                        Color(red: 0.21, green: 0.02, blue: 0.15),
+                        Color(red: 0.47, green: 0.04, blue: 0.31),
+                        Color(red: 0.37, green: 0.05, blue: 0.42)
+                    ], startPoint: .topLeading, endPoint: .bottomTrailing))
+                RadialGradient(colors: [Theme.coral.opacity(0.32), .clear],
+                               center: .topTrailing, startRadius: 4, endRadius: geo.size.height * 1.35)
+                Circle()
+                    .stroke(Color.white.opacity(0.065), lineWidth: 1)
+                    .frame(width: geo.size.height * 1.35)
+                    .position(x: geo.size.width - geo.size.height * 0.10,
+                              y: geo.size.height * 0.52)
+                Circle()
+                    .stroke(Color.white.opacity(0.045), lineWidth: 1)
+                    .frame(width: geo.size.height * 1.0)
+                    .position(x: geo.size.width - geo.size.height * 0.02,
+                              y: geo.size.height * 0.52)
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.system(size: geo.size.height * 0.70, weight: .thin))
+                    .foregroundColor(.white.opacity(0.035))
+                    .position(x: geo.size.width - geo.size.height * 0.14,
+                              y: geo.size.height * 0.55)
+                LinearGradient(colors: [Color.white.opacity(0.12), .clear],
+                               startPoint: .topLeading, endPoint: .center)
+            }
+            .frame(width: geo.size.width, height: geo.size.height)
+            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous))
+        }
+        .allowsHitTesting(false)
+    }
+
     func statusColor(_ cert: StoredCertificate) -> Color {
         if cert.isExpired { return Color.white.opacity(0.55) }
         switch cert.ocsp {
@@ -510,6 +564,16 @@ struct LibraryView: View {
         let total = cert.expires.timeIntervalSince(cert.details.notBefore)
         guard total > 0 else { return 0 }
         return CGFloat(max(0.02, min(1, cert.expires.timeIntervalSinceNow / total)))
+    }
+
+    /// A month-name date in the app's language. Using the system locale made
+    /// numeric dates reverse under RTL and produced strings like "112027/08/".
+    func certificateExpiry(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = LocalizationManager.shared.locale
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        return formatter.string(from: date)
     }
 }
 

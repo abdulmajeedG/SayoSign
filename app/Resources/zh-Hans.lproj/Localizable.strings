@@ -465,3 +465,6 @@
 "You're up to date" = "已是最新版本";
 
 "Could not import this IPA. %@" = "无法导入此 IPA。%@";
+
+"days" = "天";
+"Change certificate" = "更换证书";

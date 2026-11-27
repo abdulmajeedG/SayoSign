@@ -465,3 +465,6 @@
 "You're up to date" = "У вас последняя версия";
 
 "Could not import this IPA. %@" = "Не удалось импортировать этот IPA. %@";
+
+"days" = "дней";
+"Change certificate" = "Сменить сертификат";

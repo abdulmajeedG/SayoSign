@@ -25,6 +25,31 @@ final class UpdateVersionTests: XCTestCase {
 }
 
 @MainActor
+final class GreetingTests: XCTestCase {
+    private func utcCalendar() -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        return calendar
+    }
+
+    private func date(hour: Int, minute: Int = 0) throws -> Date {
+        try XCTUnwrap(utcCalendar().date(from: DateComponents(year: 2026, month: 11, day: 28,
+                                                                hour: hour, minute: minute)))
+    }
+
+    func testGreetingFollowsTheLocalHour() throws {
+        let calendar = utcCalendar()
+        XCTAssertEqual(Greeting.key(for: try date(hour: 5), calendar: calendar), "Good morning")
+        XCTAssertEqual(Greeting.key(for: try date(hour: 11, minute: 59), calendar: calendar), "Good morning")
+        XCTAssertEqual(Greeting.key(for: try date(hour: 12), calendar: calendar), "Good afternoon")
+        XCTAssertEqual(Greeting.key(for: try date(hour: 16, minute: 59), calendar: calendar), "Good afternoon")
+        XCTAssertEqual(Greeting.key(for: try date(hour: 17), calendar: calendar), "Good evening")
+        XCTAssertEqual(Greeting.key(for: try date(hour: 1), calendar: calendar), "Good evening")
+        XCTAssertEqual(Greeting.key(for: try date(hour: 4, minute: 59), calendar: calendar), "Good evening")
+    }
+}
+
+@MainActor
 final class SigningStageTests: XCTestCase {
     func testEngineStagesMapToTheFourRealSteps() {
         XCTAssertEqual(SigningStage(engineStage: "copy"), .preparing)
