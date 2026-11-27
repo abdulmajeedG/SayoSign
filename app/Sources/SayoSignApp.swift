@@ -1,10 +1,17 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import UIKit
 
 struct SayoSignApp: App {
     @StateObject private var state = AppState.shared
     @StateObject private var certImport = CertificateImportCoordinator.shared
     @ObservedObject private var localization = LocalizationManager.shared
+
+    init() {
+        // The app ships its own floating glass tab bar on every supported iOS
+        // version, so the native bar must never be laid out underneath it.
+        UITabBar.appearance().isHidden = true
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -39,6 +46,9 @@ private struct AppShell: View {
                     .zIndex(100)
             }
         }
+        .task {
+            await UpdateStore.shared.checkIfNeeded()
+        }
         .onAppear {
             guard showLaunch else { return }
             guard !reduceMotion else {
@@ -57,25 +67,33 @@ struct RootView: View {
     @EnvironmentObject var state: AppState
     @EnvironmentObject var certImport: CertificateImportCoordinator
     @Environment(\.scenePhase) var phase
-    @Environment(\.colorScheme) var scheme
 
     var body: some View {
         ZStack(alignment: .top) {
             TabView(selection: $state.tab) {
                 LibraryView()
-                    .tabItem { Label(L("Library"), systemImage: "square.stack.3d.up.fill") }
+                    .floatingTabBarInset()
                     .tag(0)
                 CertificatesView()
-                    .tabItem { Label(L("Certificates"), systemImage: "checkmark.seal.fill") }
+                    .floatingTabBarInset()
                     .tag(1)
                 SourcesView()
-                    .tabItem { Label(L("Sources"), systemImage: "globe") }
+                    .floatingTabBarInset()
                     .tag(2)
                 SettingsView()
-                    .tabItem { Label(L("Settings"), systemImage: "gearshape.fill") }
+                    .floatingTabBarInset()
                     .tag(3)
             }
-            .tint(Theme.rose)
+            .hideSystemTabBar()
+            .tint(Theme.lilac)
+            .zIndex(0)
+
+            VStack {
+                Spacer()
+                FloatingTabBar(selection: $state.tab)
+            }
+            .ignoresSafeArea(.keyboard, edges: .bottom)
+            .zIndex(5)
 
             if let t = state.toast {
                 ToastView(text: t)
@@ -104,11 +122,14 @@ struct RootView: View {
             ImportCertificateView(prefillP12: certImport.p12, prefillProfile: certImport.profile)
                 .environmentObject(state)
         }
-        .sheet(item: $state.pendingSign) { app in
+        .fullScreenCover(item: $state.pendingSign) { app in
             SignView(app: app).environmentObject(state)
         }
         .onChange(of: phase) { p in
-            if p == .active { Task { await state.scanInbox() } }
+            if p == .active {
+                Task { await state.scanInbox() }
+                Task { await UpdateStore.shared.checkIfNeeded() }
+            }
         }
         .task {
             if Diagnostics.enabled { await Diagnostics.run(state) }

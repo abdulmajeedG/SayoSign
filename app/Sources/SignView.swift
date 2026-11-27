@@ -26,6 +26,8 @@ struct SignView: View {
     @State private var signing = false
     @State private var done: SignedApp?
     @State private var error: String?
+    @State private var signingError: String?
+    @State private var shareItem: ShareItem?
     @State private var setup = false
 
     enum PickKind: Identifiable {
@@ -58,6 +60,10 @@ struct SignView: View {
 
     let steps = ["copy", "prepare", "inject", "sign", "zip"]
 
+    private var showSigningExperience: Bool {
+        signing || done != nil || signingError != nil
+    }
+
     var body: some View {
         NavigationView {
             ZStack {
@@ -86,10 +92,45 @@ struct SignView: View {
                     .padding(.bottom, 130)
                 }
                 .animation(.spring(response: 0.4, dampingFraction: 0.85), value: done?.id)
+
+                if showSigningExperience {
+                    SigningProgressView(
+                        progress: progress,
+                        stage: stage,
+                        done: done,
+                        error: signingError,
+                        isContainer: done?.container == true,
+                        onRetry: {
+                            Haptics.medium()
+                            Task { await sign() }
+                        },
+                        onInstall: {
+                            if let signed = done {
+                                if signed.container == true {
+                                    do { try Container.run(signed, ipa: state.ipaURL(signed)) }
+                                    catch { self.error = error.localizedDescription; state.show(error.localizedDescription) }
+                                } else {
+                                    Task { await install(signed) }
+                                }
+                            }
+                        },
+                        onShare: {
+                            if let signed = done { shareItem = ShareItem(url: state.ipaURL(signed)) }
+                        },
+                        onClose: {
+                            if !signing { dismiss() }
+                        }
+                    )
+                    .transition(.opacity)
+                    .zIndex(30)
+                }
             }
             .navigationBarHidden(true)
-            .safeAreaInset(edge: .bottom) { bottomBar }
+            .safeAreaInset(edge: .bottom) {
+                if !showSigningExperience { bottomBar }
+            }
             .sheet(isPresented: $setup) { InstallSetupView().environmentObject(state) }
+            .sheet(item: $shareItem) { item in ShareSheet(items: [item.url]) }
             .onAppear {
                 removePlugins = state.settings.autoRemovePlugins
                 removeWatch = state.settings.removeWatchApps
@@ -653,6 +694,8 @@ struct SignView: View {
     func sign() async {
         guard let c = cert else { error = L("Choose a certificate"); return }
         error = nil
+        signingError = nil
+        done = nil
         signing = true
         progress = 0
         stage = "copy"
@@ -680,7 +723,7 @@ struct SignView: View {
             state.show(LF("%@ is signed", result.name))
             Haptics.success()
         } catch let caught {
-            self.error = caught.localizedDescription
+            signingError = caught.localizedDescription
             Haptics.error()
         }
     }
@@ -693,6 +736,7 @@ struct SignView: View {
             setup = true
         } catch let caught {
             self.error = caught.localizedDescription
+            state.show(caught.localizedDescription)
             Haptics.error()
         }
     }

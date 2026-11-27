@@ -43,6 +43,7 @@ struct SourcesView: View {
                 .refreshable { await state.refreshSources() }
             }
             .navigationBarHidden(true)
+            .hideSystemTabBar()
             .sheet(isPresented: $adding) {
                 AddSourceSheet(urlText: $newURL) { raw in
                     Task { await state.addSource(raw) }

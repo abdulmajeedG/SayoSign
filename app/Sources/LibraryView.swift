@@ -3,13 +3,14 @@ import UniformTypeIdentifiers
 
 struct LibraryView: View {
     @EnvironmentObject var state: AppState
-    @State private var importing = false
     @State private var urlPrompt = false
     @State private var urlText = ""
     @State private var segment = 0
     @State private var share: URL?
     @State private var setup = false
     @State private var search = ""
+    @State private var showUpdates = false
+    @ObservedObject private var updates = UpdateStore.shared
 
     var filteredLibrary: [LibraryApp] {
         search.isEmpty ? state.library : state.library.filter {
@@ -39,6 +40,9 @@ struct LibraryView: View {
                         topBar
                         heroTitle
                         certificateHero
+                        if updates.hasUpdate, let latest = updates.latestVersion {
+                            updateBanner(latest)
+                        }
                         quickActions
                         overview
                         if !state.signed.isEmpty {
@@ -52,11 +56,8 @@ struct LibraryView: View {
                 }
             }
             .navigationBarHidden(true)
-            .fileImporter(isPresented: $importing, allowedContentTypes: [.ipa, .tipa, .zip, .data], allowsMultipleSelection: true) { result in
-                if case .success(let urls) = result {
-                    Task { for u in urls { await state.importIPA(u) } }
-                }
-            }
+            .hideSystemTabBar()
+            .sheet(isPresented: $showUpdates) { UpdatesView() }
             .sheet(isPresented: $urlPrompt) {
                 DownloadURLSheet(urlText: $urlText) { url in
                     Task { await state.download(url, name: url.lastPathComponent) }
@@ -78,7 +79,7 @@ struct LibraryView: View {
     private var topBar: some View {
         BrandHeader(compact: true, trailing: AnyView(
             Menu {
-                Button { importing = true } label: { Label(L("Import from Files"), systemImage: "folder") }
+                Button { beginImport() } label: { Label(L("Import from Files"), systemImage: "folder") }
                 Button { urlPrompt = true } label: { Label(L("Download from URL"), systemImage: "link") }
             } label: {
                 Image(systemName: "plus")
@@ -263,6 +264,53 @@ struct LibraryView: View {
         }
     }
 
+    private func updateBanner(_ version: String) -> some View {
+        Button {
+            Haptics.light()
+            showUpdates = true
+        } label: {
+            HStack(spacing: 12) {
+                IconBadge(symbol: "arrow.down.circle.fill", tint: Theme.coral, size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("Update available"))
+                        .font(SayoType.bodyStrong)
+                        .foregroundColor(Theme.textPrimary)
+                    Text(LF("Version %@ is available", version))
+                        .font(SayoType.micro)
+                        .foregroundColor(Theme.textSecondary)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(Theme.coral)
+                    .flipsForRightToLeftLayoutDirection(true)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(.ultraThinMaterial)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                            .fill(Theme.coral.opacity(0.09))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                            .stroke(
+                                LinearGradient(colors: [Color.white.opacity(0.22),
+                                                        Theme.coral.opacity(0.26),
+                                                        Theme.lilac.opacity(0.18)],
+                                               startPoint: .topLeading, endPoint: .bottomTrailing),
+                                lineWidth: 0.9
+                            )
+                    )
+                    .shadow(color: Theme.coral.opacity(0.10), radius: 16, y: 7)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("library.update")
+    }
+
     // MARK: - Quick actions
 
     private var quickActions: some View {
@@ -271,7 +319,7 @@ struct LibraryView: View {
             HStack(alignment: .top, spacing: 10) {
                 VStack(spacing: 10) {
                     QuickActionTile(title: L("Import IPA"), subtitle: L("From Files"), symbol: "tray.and.arrow.down.fill", tint: Theme.coral) {
-                        importing = true
+                        beginImport()
                     }
                     QuickActionTile(title: L("Certificates"), subtitle: L("Manage certificates"), symbol: "checkmark.seal.fill", tint: Theme.success) {
                         state.tab = 1
@@ -377,7 +425,7 @@ struct LibraryView: View {
             if segment == 0 {
                 if filteredLibrary.isEmpty && state.downloads.isEmpty {
                     EmptyLibraryView(searching: !search.isEmpty) {
-                        importing = true
+                        beginImport()
                     } secondary: {
                         state.tab = 2
                     }
@@ -398,7 +446,7 @@ struct LibraryView: View {
                 if filteredSigned.isEmpty {
                     if search.isEmpty {
                         EmptySignedView(hasLibrary: !state.library.isEmpty) {
-                            if let first = state.library.first { state.pendingSign = first } else { importing = true }
+                            if let first = state.library.first { state.pendingSign = first } else { beginImport() }
                         }
                     } else {
                         EmptyState(title: L("Nothing found"), subtitle: L("Try another search."), symbol: "magnifyingglass")
@@ -422,6 +470,21 @@ struct LibraryView: View {
         app.libraryID
             .flatMap { id in state.library.first { $0.id == id } }
             .flatMap { state.icon(for: $0) }
+    }
+
+    /// Uses the same UIDocumentPicker bridge as certificate/tweak import. It copies the
+    /// selected file into the app sandbox before calling the existing IPA pipeline, which
+    /// fixes the SwiftUI .fileImporter path that could dismiss without delivering a URL.
+    private func beginImport() {
+        let types: [UTType] = [.ipa, .tipa, .zip, .data]
+        FilePicker.shared.pick(types, multiple: true) { urls in
+            guard !urls.isEmpty else { return }
+            Task {
+                for url in urls {
+                    await state.importIPA(url)
+                }
+            }
+        }
     }
 
     func statusColor(_ cert: StoredCertificate) -> Color {

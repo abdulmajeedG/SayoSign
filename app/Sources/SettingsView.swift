@@ -13,6 +13,8 @@ struct SettingsView: View {
     @State private var customServer = false
     @State private var language = false
     @State private var about = false
+    @State private var showUpdates = false
+    @ObservedObject private var updates = UpdateStore.shared
 
     var serverChoice: Binding<String> {
         Binding(get: {
@@ -147,6 +149,17 @@ struct SettingsView: View {
                                             value: DeviceLink.isPaired ? L("Paired") : L("Not paired"),
                                             accessibilityID: "settings.pair") {
                                 pairing = true
+                            }
+                        }
+
+                        SettingsPanel(title: L("Updates"), symbol: "arrow.triangle.2.circlepath") {
+                            SettingsLinkRow(title: L("Check for Updates"),
+                                            subtitle: updates.release.map { LF("Latest release: %@", $0.version) } ?? L("Check GitHub Releases for a newer version."),
+                                            symbol: "arrow.triangle.2.circlepath",
+                                            tint: Theme.lilac,
+                                            value: updates.statusText,
+                                            accessibilityID: "settings.updates") {
+                                showUpdates = true
                             }
                         }
 
@@ -386,10 +399,12 @@ struct SettingsView: View {
                 }
             }
             .navigationBarHidden(true)
+            .hideSystemTabBar()
             .sheet(isPresented: $setup) { InstallSetupView().environmentObject(state) }
             .sheet(isPresented: $pairing) { PairingView().environmentObject(state) }
             .sheet(isPresented: $language) { LanguagePickerView().environmentObject(state) }
             .sheet(isPresented: $about) { AboutView().environmentObject(state) }
+            .sheet(isPresented: $showUpdates) { UpdatesView() }
             .confirmationDialog(L("Reset local installer?"), isPresented: $confirmReset, titleVisibility: .visible) {
                 Button(L("Reset"), role: .destructive) {
                     InstallServer.shared.stop()

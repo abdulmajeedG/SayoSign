@@ -31,7 +31,10 @@
 - **Offline installs.** A tiny HTTPS server on `localhost` and `itms-services` install the app. Trust comes from a certificate authority generated on your device; its private key never leaves the phone, so there are no leaked keys and no third-party servers.
 - **Sources.** AltStore, SideStore, Feather and ESign repositories with search, screenshots and one-tap download.
 - **App tweaks.** Change the name, bundle ID, version, icon and minimum iOS. You can also remove extensions, Watch apps or URL schemes, enable Files sharing, and add extra entitlements.
-- **Interface.** A premium "Ink & Ribbon" design with layered warm surfaces, Liquid Glass on iOS 26+, Light / Dark / System appearance, and 12 languages with full Arabic RTL: English, العربية, Français, Português, 简体中文, 繁體中文, Español, Deutsch, Русский, 日本語, Türkçe and Italiano.
+- **Live updates.** Checks the official GitHub Releases API, compares the installed version with the latest stable release, shows the real changelog and publication date, caches results for offline use, and opens the release page or IPA download.
+- **Reliable IPA import.** Uses the system Files picker with security-scoped copies for local and iCloud files, supports multiple selection, replaces duplicates by bundle ID, and reports invalid or unreadable archives clearly.
+- **Signing experience.** Reports the engine's real stages and progress (Preparing IPA → Processing Application → Signing → Completing), shows success only after the engine finishes, offers retry on failure and respects Reduce Motion.
+- **Interface.** A premium Liquid Glass layer over the "Ink & Ribbon" design: deep burgundy, plum and magenta, smoked-glass cards, illuminated borders, a floating four-item capsule tab bar, Light / Dark / System appearance, and 12 languages with full Arabic RTL: English, العربية, Français, Português, 简体中文, 繁體中文, Español, Deutsch, Русский, 日本語, Türkçe and Italiano.
 
 ## 🎨 Design
 

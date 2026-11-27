@@ -31,6 +31,7 @@ struct CertificatesView: View {
                 .refreshable { await state.refreshAllOCSP() }
             }
             .navigationBarHidden(true)
+            .hideSystemTabBar()
             .sheet(isPresented: $adding) {
                 ImportCertificateView(prefillP12: nil, prefillProfile: nil).environmentObject(state)
             }

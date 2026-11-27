@@ -134,6 +134,23 @@ targets:
         DEFINES_MODULE: "NO"
         SKIP_INSTALL: "YES"
 
+  SayoSignTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: app/Tests
+    dependencies:
+      - target: SayoSign
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.murk.sayosign.tests
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/SayoSign.app/SayoSign"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+
   SayoSignUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -160,6 +177,7 @@ schemes:
     test:
       config: Debug
       targets:
+        - SayoSignTests
         - SayoSignUITests
     profile:
       config: Release
