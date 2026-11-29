@@ -468,3 +468,17 @@
 
 "days" = "дней";
 "Change certificate" = "Сменить сертификат";
+
+"App Groups" = "Группы приложений";
+"Shared containers authorized by the selected provisioning profile." = "Общие контейнеры, разрешённые выбранным профилем подготовки.";
+"Authorized by profile" = "Разрешено профилем";
+"Not authorized" = "Не разрешено";
+"No App Groups in this profile." = "В этом профиле нет групп приложений.";
+"Select a certificate to manage App Groups." = "Выберите сертификат для управления группами приложений.";
+"Apple ID profiles are created during signing. App Groups are validated automatically." = "Профили Apple ID создаются при подписании. Группы приложений проверяются автоматически.";
+"Invalid App Group identifier. Use the form group.com.example.shared." = "Неверный идентификатор группы приложений. Используйте формат group.com.example.shared.";
+"This App Group has already been added." = "Эта группа приложений уже добавлена.";
+"This App Group is not authorized by the selected provisioning profile." = "Эта группа приложений не разрешена выбранным профилем подготовки.";
+"Remove unauthorized App Groups before signing." = "Удалите неразрешённые группы приложений перед подписанием.";
+
+"No App Groups selected." = "Группы приложений не выбраны.";

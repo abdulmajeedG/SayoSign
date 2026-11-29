@@ -468,3 +468,17 @@
 
 "days" = "天";
 "Change certificate" = "更換憑證";
+
+"App Groups" = "App 群組";
+"Shared containers authorized by the selected provisioning profile." = "所選描述檔授權的共享容器。";
+"Authorized by profile" = "已由描述檔授權";
+"Not authorized" = "未授權";
+"No App Groups in this profile." = "此描述檔中沒有 App 群組。";
+"Select a certificate to manage App Groups." = "選擇憑證以管理 App 群組。";
+"Apple ID profiles are created during signing. App Groups are validated automatically." = "Apple ID 描述檔在簽名時建立。App 群組會自動驗證。";
+"Invalid App Group identifier. Use the form group.com.example.shared." = "App 群組識別碼無效。請使用 group.com.example.shared 格式。";
+"This App Group has already been added." = "此 App 群組已新增。";
+"This App Group is not authorized by the selected provisioning profile." = "所選描述檔未授權此 App 群組。";
+"Remove unauthorized App Groups before signing." = "簽名前請移除未授權的 App 群組。";
+
+"No App Groups selected." = "未選擇 App 群組。";

@@ -383,6 +383,15 @@ final class AppState: ObservableObject {
         save()
     }
 
+    /// App Groups for the UI. Newly imported profiles carry them in the saved
+    /// ProfileDetails; older certificates are migrated by reading the profile file.
+    func authorizedAppGroups(for c: StoredCertificate) -> [String] {
+        if c.profile.appGroups != nil { return c.profile.authorizedAppGroups }
+        guard !c.fromAppleID, let files = certificateFiles(c),
+              let details = SayoCore.profileDetails(files.profile) else { return [] }
+        return details.authorizedAppGroups
+    }
+
     func certificateFiles(_ c: StoredCertificate) -> (p12: Data, profile: Data, password: String)? {
         let dir = Paths.certificates.appendingPathComponent(c.id.uuidString)
         guard let p = try? Data(contentsOf: dir.appendingPathComponent(c.p12File)),

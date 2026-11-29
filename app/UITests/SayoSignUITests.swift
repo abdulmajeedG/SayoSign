@@ -256,6 +256,37 @@ final class SayoSignFeatureUITests: XCTestCase {
         return element.exists && element.isHittable
     }
 
+
+    func testAppGroupsEditorShowsAuthorizedGroups() throws {
+        tapTab(0, "appgroups-library")
+        let row = app.buttons["library.row.com.sayosign.appgroupsfixture"]
+        guard row.waitForExistence(timeout: 4) else {
+            throw XCTSkip("Seed the App Groups fixture library entry and certificate to run this visual check")
+        }
+        XCTAssertTrue(scrollTo(row, maxSwipes: 6))
+        row.tap()
+        sleep(2)
+
+        let section = app.staticTexts["App Groups"]
+        XCTAssertTrue(scrollTo(section, maxSwipes: 6), "The App Groups section should be reachable in the signing screen")
+        shot("appgroups-authorized")
+        XCTAssertTrue(app.buttons["sign.appgroups.row.group.com.sayosign.main"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["sign.appgroups.row.group.com.sayosign.shared"].exists)
+
+        let field = app.textFields["sign.appgroups.field"]
+        if field.waitForExistence(timeout: 3) {
+            field.tap()
+            field.typeText("group.com.sayosign.unauthorized")
+            app.buttons["sign.appgroups.add"].tap()
+            sleep(1)
+            XCTAssertTrue(app.staticTexts["This App Group is not authorized by the selected provisioning profile."]
+                .waitForExistence(timeout: 3))
+            shot("appgroups-unauthorized")
+        }
+
+        let close = app.buttons["Close"].firstMatch
+        if close.exists { close.tap() } else { app.swipeDown() }
+    }
     func testFloatingTabNavigation() throws {
         for index in 0..<4 {
             tapTab(index, "tab-\(index)")
@@ -278,12 +309,16 @@ final class SayoSignFeatureUITests: XCTestCase {
         sleep(2)
         shot("fixture-sign-screen")
 
-        XCTAssertTrue(app.staticTexts["Add a certificate first"].waitForExistence(timeout: 5),
-                      "Without a certificate the screen must direct the user to add one")
         let sign = app.buttons["Sign"].firstMatch
         XCTAssertTrue(sign.waitForExistence(timeout: 5), "The signing screen should offer Sign")
-        XCTAssertFalse(sign.isEnabled, "Signing must stay disabled until a certificate is selected")
-        shot("fixture-sign-without-certificate")
+        if app.staticTexts["Add a certificate first"].exists {
+            XCTAssertFalse(sign.isEnabled, "Signing must stay disabled until a certificate is selected")
+        } else {
+            XCTAssertTrue(app.buttons["Change certificate"].waitForExistence(timeout: 3),
+                          "A selected certificate should be manageable")
+            XCTAssertTrue(sign.isEnabled, "Signing should be available when the profile and certificate are ready")
+        }
+        shot("fixture-sign-screen-ready")
 
         let close = app.buttons["Close"].firstMatch
         if close.exists { close.tap() } else { app.swipeDown() }

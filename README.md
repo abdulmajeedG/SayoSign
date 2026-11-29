@@ -31,6 +31,7 @@
 - **Offline installs.** A tiny HTTPS server on `localhost` and `itms-services` install the app. Trust comes from a certificate authority generated on your device; its private key never leaves the phone, so there are no leaked keys and no third-party servers.
 - **Sources.** AltStore, SideStore, Feather and ESign repositories with search, screenshots and one-tap download.
 - **App tweaks.** Change the name, bundle ID, version, icon and minimum iOS. You can also remove extensions, Watch apps or URL schemes, enable Files sharing, and add extra entitlements.
+- **App Groups.** Read authorized groups from the `.mobileprovision`, choose which ones to include, add identifiers manually with format and authorization checks, and merge them into both XML and DER entitlements. Embedded extensions keep their own profiles and App Groups instead of inheriting the main app's choices.
 - **Live updates.** Checks the official GitHub Releases API, compares the installed version with the latest stable release, shows the real changelog and publication date, caches results for offline use, and opens the release page or IPA download.
 - **Reliable IPA import.** Uses the system Files picker with security-scoped copies for local and iCloud files, supports multiple selection, replaces duplicates by bundle ID, and reports invalid or unreadable archives clearly.
 - **Signing experience.** Reports the engine's real stages and progress (Preparing IPA → Processing Application → Signing → Completing), shows success only after the engine finishes, offers retry on failure and respects Reduce Motion.
@@ -39,6 +40,20 @@
 ## 🎨 Design
 
 The 2026 interface redesign — visual system, motion, localization and app icon — is by [@abdulmajeedG](https://t.me/abdulmajeedG) on Telegram. SayoSign remains the original project by murk.
+
+## 🧩 App Groups
+
+App Groups (`com.apple.security.application-groups`) are shared containers that let an app and its extensions exchange data. SayoSign treats the provisioning profile as the only source of authorization:
+
+- When a `.p12` and `.mobileprovision` are imported, the profile's `Entitlements` dictionary is parsed and its App Groups appear in the signing screen.
+- Open the signing screen and use **App Groups** to include or exclude detected groups, or type a group manually. Identifiers must use the `group.com.example.shared` format.
+- A manually typed group that is not listed in the profile is shown as **Not authorized** and blocks signing. SayoSign never invents a group or bypasses Apple's profile checks.
+- The selected groups are merged into the main app's entitlements. Unrelated entitlements, the application identifier and keychain groups are preserved.
+- The XML and DER entitlements are generated from the same dictionary so the final code signature is consistent.
+- Embedded `.appex` bundles are signed with their own `embedded.mobileprovision` and entitlements when present. The main app's selected groups are not copied into an extension. Missing/invalid extension profiles fail with a clear error instead of being silently replaced.
+- On the command line, pass `-g group.com.example.shared` (repeat `-g` for multiple groups). Without `-g`, the profile's existing App Groups are preserved.
+
+**Limitations:** the profile must actually contain the group; free Apple ID profiles normally do not support App Groups. A structurally valid profile is not proof that Apple will authorize installation on a specific device — the profile, certificate, team and UDID still have to match.
 
 ## 🍎 Apple ID and anisette in 2026
 
@@ -68,7 +83,7 @@ The same engine builds as a desktop CLI (Linux or macOS, needs OpenSSL for p12 p
 ```sh
 make
 ./build/sayosign sign -k cert.p12 -p 1234 -m profile.mobileprovision -i app.ipa -o signed.ipa \
-    -n "My App" -l tweak.deb -H build/CydiaSubstrate.framework
+    -n "My App" -g group.com.example.shared -l tweak.deb -H build/CydiaSubstrate.framework
 ./build/sayosign ocsp -k cert.p12 -p 1234
 ```
 
@@ -77,6 +92,7 @@ make
 The repository is built entirely by GitHub Actions; no Mac is needed.
 
 - `make && ./tests/run.sh` builds the core and runs its tests (zstd, ZIP64, .deb, SRP-6a, AES-GCM and PBKDF2 checked against reference implementations).
+- The iOS Swift tests include profile App Group extraction, editor validation, and structural signing tests for a main app and an embedded extension. They run with a self-signed test identity; they do not claim installation on a real device.
 - `xcodegen generate` then `xcodebuild …` builds the unsigned IPA (see `.github/workflows/build.yml`).
 
 ```

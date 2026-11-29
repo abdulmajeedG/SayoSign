@@ -72,7 +72,15 @@ struct ProfileDetails: Codable, Hashable {
     var allDevices: Bool
     var getTaskAllow: Bool
     var entitlementKeys: [String]
+    /// App Groups authorized by this profile. Optional so old saved
+    /// certificates (encoded before App Groups support) still decode.
+    var appGroups: [String]? = nil
     var isWildcard: Bool { appID.contains("*") }
+
+    var authorizedAppGroups: [String] {
+        var seen = Set<String>()
+        return (appGroups ?? []).filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
     var bundleID: String {
         guard let dot = appID.firstIndex(of: ".") else { return appID }
         return String(appID[appID.index(after: dot)...])
@@ -164,6 +172,7 @@ enum SayoCore {
     static func profileDetails(_ data: Data) -> ProfileDetails? {
         guard let p = profilePlist(data) else { return nil }
         let ents = p["Entitlements"] as? [String: Any] ?? [:]
+        let groups = ents["com.apple.security.application-groups"] as? [String]
         let teams = p["TeamIdentifier"] as? [String] ?? []
         return ProfileDetails(name: p["Name"] as? String ?? "",
                               teamName: p["TeamName"] as? String ?? "",
@@ -174,7 +183,8 @@ enum SayoCore {
                               devices: p["ProvisionedDevices"] as? [String] ?? [],
                               allDevices: p["ProvisionsAllDevices"] as? Bool ?? false,
                               getTaskAllow: ents["get-task-allow"] as? Bool ?? false,
-                              entitlementKeys: ents.keys.sorted())
+                              entitlementKeys: ents.keys.sorted(),
+                              appGroups: groups)
     }
 
     static func profileCertificates(_ data: Data) -> [Data] {
@@ -260,6 +270,8 @@ enum SayoCore {
         var shortVersion = ""
         var iconPNG: URL?
         var entitlements: URL?
+        var appGroups: [String] = []
+        var manageAppGroups = false
         var injections: [URL] = []
         var hookFramework: URL?
         var removePlugins = false
@@ -318,6 +330,10 @@ enum SayoCore {
         defer { injectPtrs.deallocate() }
         for (i, u) in o.injections.enumerated() { injectPtrs[i] = cstr(u.path) }
 
+        let groupPtrs = UnsafeMutablePointer<UnsafePointer<CChar>?>.allocate(capacity: max(o.appGroups.count, 1))
+        defer { groupPtrs.deallocate() }
+        for (i, group) in o.appGroups.enumerated() { groupPtrs[i] = cstr(group) }
+
         var opts = sayo_sign_options()
         opts.bundle_id = cstr(o.bundleID)
         opts.display_name = cstr(o.displayName)
@@ -325,6 +341,9 @@ enum SayoCore {
         opts.short_version = cstr(o.shortVersion)
         opts.icon_png_path = o.iconPNG.flatMap { cstr($0.path) }
         opts.entitlements_xml_path = o.entitlements.flatMap { cstr($0.path) }
+        opts.app_groups = groupPtrs
+        opts.app_group_count = o.appGroups.count
+        opts.manage_app_groups = o.manageAppGroups ? 1 : 0
         opts.inject_paths = injectPtrs
         opts.inject_count = o.injections.count
         opts.hook_framework_path = o.hookFramework.flatMap { cstr($0.path) }

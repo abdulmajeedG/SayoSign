@@ -468,3 +468,17 @@
 
 "days" = "gün";
 "Change certificate" = "Sertifikayı değiştir";
+
+"App Groups" = "Uygulama Grupları";
+"Shared containers authorized by the selected provisioning profile." = "Seçilen sağlama profili tarafından yetkilendirilen paylaşılan kapsayıcılar.";
+"Authorized by profile" = "Profil tarafından yetkilendirildi";
+"Not authorized" = "Yetkilendirilmedi";
+"No App Groups in this profile." = "Bu profilde Uygulama Grubu yok.";
+"Select a certificate to manage App Groups." = "Uygulama Gruplarını yönetmek için bir sertifika seçin.";
+"Apple ID profiles are created during signing. App Groups are validated automatically." = "Apple ID profilleri imzalama sırasında oluşturulur. Uygulama Grupları otomatik olarak doğrulanır.";
+"Invalid App Group identifier. Use the form group.com.example.shared." = "Geçersiz Uygulama Grubu kimliği. group.com.example.shared biçimini kullanın.";
+"This App Group has already been added." = "Bu Uygulama Grubu zaten eklenmiş.";
+"This App Group is not authorized by the selected provisioning profile." = "Bu Uygulama Grubu seçilen sağlama profili tarafından yetkilendirilmemiş.";
+"Remove unauthorized App Groups before signing." = "İmzalamadan önce yetkilendirilmemiş Uygulama Gruplarını kaldırın.";
+
+"No App Groups selected." = "Uygulama Grubu seçilmedi.";

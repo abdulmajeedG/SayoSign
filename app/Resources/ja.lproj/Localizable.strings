@@ -468,3 +468,17 @@
 
 "days" = "日";
 "Change certificate" = "証明書を変更";
+
+"App Groups" = "Appグループ";
+"Shared containers authorized by the selected provisioning profile." = "選択したプロビジョニングプロファイルで許可されている共有コンテナ。";
+"Authorized by profile" = "プロファイルで許可済み";
+"Not authorized" = "許可されていません";
+"No App Groups in this profile." = "このプロファイルにはAppグループがありません。";
+"Select a certificate to manage App Groups." = "Appグループを管理するには証明書を選択してください。";
+"Apple ID profiles are created during signing. App Groups are validated automatically." = "Apple IDプロファイルは署名時に作成されます。Appグループは自動的に検証されます。";
+"Invalid App Group identifier. Use the form group.com.example.shared." = "AppグループIDが無効です。group.com.example.shared の形式を使用してください。";
+"This App Group has already been added." = "このAppグループはすでに追加されています。";
+"This App Group is not authorized by the selected provisioning profile." = "このAppグループは選択したプロビジョニングプロファイルで許可されていません。";
+"Remove unauthorized App Groups before signing." = "署名する前に、許可されていないAppグループを削除してください。";
+
+"No App Groups selected." = "Appグループが選択されていません。";

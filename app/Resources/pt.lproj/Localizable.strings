@@ -468,3 +468,17 @@
 
 "days" = "dias";
 "Change certificate" = "Alterar certificado";
+
+"App Groups" = "Grupos de apps";
+"Shared containers authorized by the selected provisioning profile." = "Contêineres compartilhados autorizados pelo perfil de provisionamento selecionado.";
+"Authorized by profile" = "Autorizado pelo perfil";
+"Not authorized" = "Não autorizado";
+"No App Groups in this profile." = "Este perfil não contém grupos de apps.";
+"Select a certificate to manage App Groups." = "Selecione um certificado para gerenciar grupos de apps.";
+"Apple ID profiles are created during signing. App Groups are validated automatically." = "Perfis Apple ID são criados durante a assinatura. Os grupos de apps são validados automaticamente.";
+"Invalid App Group identifier. Use the form group.com.example.shared." = "Identificador de grupo de apps inválido. Use o formato group.com.example.shared.";
+"This App Group has already been added." = "Este grupo de apps já foi adicionado.";
+"This App Group is not authorized by the selected provisioning profile." = "Este grupo de apps não é autorizado pelo perfil de provisionamento selecionado.";
+"Remove unauthorized App Groups before signing." = "Remova os grupos de apps não autorizados antes de assinar.";
+
+"No App Groups selected." = "Nenhum grupo de apps selecionado.";

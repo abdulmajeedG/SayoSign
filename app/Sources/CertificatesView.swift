@@ -355,6 +355,25 @@ struct CertificateCard: View {
                     .background(RoundedRectangle(cornerRadius: Theme.Radius.xs, style: .continuous).fill(Theme.surfaceInset.opacity(0.55)))
                     .padding(.horizontal, 15)
 
+                    if !state.authorizedAppGroups(for: cert).isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(L("App Groups"))
+                                .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                                .tracking(0.8)
+                                .foregroundColor(Theme.textTertiary)
+                            ForEach(state.authorizedAppGroups(for: cert), id: \.self) { group in
+                                Text(group)
+                                    .font(SayoType.monoSmall)
+                                    .foregroundColor(Theme.textSecondary)
+                                    .textSelection(.enabled)
+                            }
+                        }
+                        .padding(11)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: Theme.Radius.xs, style: .continuous).fill(Theme.surfaceInset.opacity(0.55)))
+                        .padding(.horizontal, 15)
+                    }
+
                     HStack(spacing: 8) {
                         if cert.fromAppleID {
                             Button { manage = true } label: { Label(L("Manage Apple ID account"), systemImage: "person.badge.key") }

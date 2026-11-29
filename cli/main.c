@@ -40,7 +40,8 @@ static void usage(void) {
             "usage:\n"
             "  sayosign sign -k cert.p12 -p password -m profile.mobileprovision -i in.ipa -o out.ipa\n"
             "               [-b bundle.id] [-n name] [-v version] [-s short_version] [-c icon.png]\n"
-            "               [-e extra.entitlements] [-l tweak.dylib|tweak.deb|X.framework]... [-H Hook.framework]\n"
+            "               [-e extra.entitlements] [-g group.com.example]...\n"
+            "               [-l tweak.dylib|tweak.deb|X.framework]... [-H Hook.framework]\n"
             "               [-z level] [-x remove plugins] [-w remove watch] [-f file sharing]\n"
             "  sayosign info -k cert.p12 -p password\n"
             "  sayosign ocsp -k cert.p12 -p password\n"
@@ -112,12 +113,14 @@ int main(int argc, char **argv) {
     memset(&o, 0, sizeof o);
     o.compression_level = 6;
     const char *injects[64];
+    const char *app_groups[64];
+    size_t napp_groups = 0;
     size_t ninj = 0;
     char *tmpdirs[64];
     size_t ntmp = 0;
     int opt;
     optind = 2;
-    while ((opt = getopt(argc, argv, "k:p:m:i:o:b:n:v:s:c:e:l:H:z:xwf")) != -1) {
+    while ((opt = getopt(argc, argv, "k:p:m:i:o:b:n:v:s:c:e:g:l:H:z:xwf")) != -1) {
         switch (opt) {
         case 'k': p12 = optarg; break;
         case 'p': pass = optarg; break;
@@ -130,6 +133,10 @@ int main(int argc, char **argv) {
         case 's': o.short_version = optarg; break;
         case 'c': o.icon_png_path = optarg; break;
         case 'e': o.entitlements_xml_path = optarg; break;
+        case 'g':
+            if (napp_groups < 64) app_groups[napp_groups++] = optarg;
+            o.manage_app_groups = 1;
+            break;
         case 'H': o.hook_framework_path = optarg; break;
         case 'z': o.compression_level = atoi(optarg); break;
         case 'x': o.remove_plugins = 1; break;
@@ -157,6 +164,8 @@ int main(int argc, char **argv) {
     }
     o.inject_paths = injects;
     o.inject_count = ninj;
+    o.app_groups = app_groups;
+    o.app_group_count = napp_groups;
     if (!p12) { usage(); return 1; }
     EVP_PKEY *key = NULL;
     X509 *cert = NULL;

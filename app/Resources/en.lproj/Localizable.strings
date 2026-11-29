@@ -468,3 +468,17 @@
 
 "days" = "days";
 "Change certificate" = "Change certificate";
+
+"App Groups" = "App Groups";
+"Shared containers authorized by the selected provisioning profile." = "Shared containers authorized by the selected provisioning profile.";
+"Authorized by profile" = "Authorized by profile";
+"Not authorized" = "Not authorized";
+"No App Groups in this profile." = "No App Groups in this profile.";
+"Select a certificate to manage App Groups." = "Select a certificate to manage App Groups.";
+"Apple ID profiles are created during signing. App Groups are validated automatically." = "Apple ID profiles are created during signing. App Groups are validated automatically.";
+"Invalid App Group identifier. Use the form group.com.example.shared." = "Invalid App Group identifier. Use the form group.com.example.shared.";
+"This App Group has already been added." = "This App Group has already been added.";
+"This App Group is not authorized by the selected provisioning profile." = "This App Group is not authorized by the selected provisioning profile.";
+"Remove unauthorized App Groups before signing." = "Remove unauthorized App Groups before signing.";
+
+"No App Groups selected." = "No App Groups selected.";

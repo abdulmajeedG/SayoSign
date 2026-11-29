@@ -15,6 +15,10 @@ struct SignView: View {
     @State private var iconImage: UIImage?
     @State private var tweaks: [URL] = []
     @State private var entitlements: URL?
+    @State private var appGroups = AppGroupsModel(authorized: [])
+    @State private var appGroupsManaged = false
+    @State private var newAppGroup = ""
+    @State private var appGroupIssue: AppGroupAddIssue?
     @State private var removePlugins = false
     @State private var removeWatch = true
     @State private var removeSchemes = false
@@ -78,6 +82,7 @@ struct SignView: View {
                         } else {
                             certificateSection
                             detailsSection
+                            appGroupsSection
                             tweaksSection
                             optionsSection
                             if signing { progressSection }
@@ -134,6 +139,10 @@ struct SignView: View {
             .onAppear {
                 removePlugins = state.settings.autoRemovePlugins
                 removeWatch = state.settings.removeWatchApps
+                reloadAppGroups()
+            }
+            .onChange(of: cert?.id) { _ in
+                reloadAppGroups()
             }
         }
         .navigationViewStyle(.stack)
@@ -309,6 +318,7 @@ struct SignView: View {
                                 .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous).stroke(Theme.border, lineWidth: 0.7))
                         )
                     }
+                    .accessibilityLabel(L("Change certificate"))
                     if let c = cert {
                         HStack(spacing: 8) {
                             StatusDot(status: c.ocsp, expired: c.isExpired)
@@ -362,6 +372,173 @@ struct SignView: View {
                 RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
                     .fill(Theme.surface)
                     .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous).stroke(Theme.border, lineWidth: 0.7))
+            )
+        }
+    }
+
+    // MARK: - App Groups
+
+    private func reloadAppGroups() {
+        appGroupIssue = nil
+        newAppGroup = ""
+        guard let c = cert else {
+            appGroups = AppGroupsModel(authorized: [])
+            appGroupsManaged = false
+            return
+        }
+        let authorized = state.authorizedAppGroups(for: c)
+        appGroups = AppGroupsModel(authorized: authorized)
+        // If the profile has groups, the editor explicitly manages the final
+        // list even when every detected row is later removed.
+        appGroupsManaged = !authorized.isEmpty
+    }
+
+    private func addAppGroup() {
+        let issue = appGroups.add(newAppGroup)
+        if issue != .invalidFormat && issue != .duplicate {
+            appGroupsManaged = true
+        }
+        appGroupIssue = issue
+        if issue == nil {
+            newAppGroup = ""
+            Haptics.success()
+        } else {
+            newAppGroup = ""
+            Haptics.error()
+        }
+    }
+
+    private var appGroupsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionLabel(title: L("App Groups"),
+                         subtitle: L("Shared containers authorized by the selected provisioning profile."))
+            VStack(spacing: 10) {
+                if cert == nil {
+                    Text(L("Select a certificate to manage App Groups."))
+                        .font(SayoType.caption)
+                        .foregroundColor(Theme.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else if cert?.fromAppleID == true {
+                    Text(L("Apple ID profiles are created during signing. App Groups are validated automatically."))
+                        .font(SayoType.caption)
+                        .foregroundColor(Theme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    if appGroups.entries.isEmpty {
+                        Text(appGroupsManaged ? L("No App Groups selected.") : L("No App Groups in this profile."))
+                            .font(SayoType.caption)
+                            .foregroundColor(Theme.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        VStack(spacing: 8) {
+                            ForEach(appGroups.entries) { entry in
+                                HStack(spacing: 9) {
+                                    Button {
+                                        Haptics.selection()
+                                        appGroups.toggle(entry.identifier)
+                                        appGroupIssue = nil
+                                    } label: {
+                                        HStack(spacing: 9) {
+                                            Image(systemName: entry.authorized
+                                                  ? (entry.selected ? "checkmark.circle.fill" : "circle")
+                                                  : "exclamationmark.triangle.fill")
+                                                .font(.system(size: 17, weight: .semibold))
+                                                .foregroundColor(entry.authorized
+                                                                 ? (entry.selected ? Theme.success : Theme.textTertiary)
+                                                                 : Theme.danger)
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(entry.identifier)
+                                                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                                                    .foregroundColor(Theme.textPrimary)
+                                                    .lineLimit(1)
+                                                    .minimumScaleFactor(0.72)
+                                                Text(entry.authorized ? L("Authorized by profile") : L("Not authorized"))
+                                                    .font(SayoType.micro)
+                                                    .foregroundColor(entry.authorized ? Theme.textTertiary : Theme.danger)
+                                            }
+                                            Spacer(minLength: 0)
+                                        }
+                                        .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                    .disabled(!entry.authorized)
+                                    .accessibilityIdentifier("sign.appgroups.row.\(entry.identifier)")
+
+                                    Button {
+                                        Haptics.light()
+                                        appGroups.remove(entry.identifier)
+                                        appGroupIssue = nil
+                                    } label: {
+                                        Image(systemName: "trash")
+                                            .font(.system(size: 12, weight: .semibold))
+                                            .foregroundColor(Theme.textTertiary)
+                                            .frame(width: 30, height: 30)
+                                            .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityLabel(L("Remove"))
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 8)
+                                .background(
+                                    RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                                        .fill(Theme.surfaceInset.opacity(0.72))
+                                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                                            .stroke(entry.authorized ? Theme.border.opacity(0.7) : Theme.danger.opacity(0.35),
+                                                    lineWidth: 0.7))
+                                )
+                            }
+                        }
+                    }
+
+                    HStack(spacing: 8) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundColor(Theme.coral)
+                        TextField("group.com.example.shared", text: $newAppGroup)
+                            .font(.system(size: 12, weight: .medium, design: .monospaced))
+                            .foregroundColor(Theme.textPrimary)
+                            .textInputAutocapitalization(.never)
+                            .disableAutocorrection(true)
+                            .submitLabel(.done)
+                            .onSubmit { addAppGroup() }
+                            .accessibilityIdentifier("sign.appgroups.field")
+                        Button { addAppGroup() } label: {
+                            Text(L("Add"))
+                        }
+                        .buttonStyle(SmallButtonStyle(filled: false))
+                        .disabled(newAppGroup.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .accessibilityIdentifier("sign.appgroups.add")
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(
+                        RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                            .fill(Theme.surfaceFloat)
+                            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                                .stroke(Theme.border, lineWidth: 0.7))
+                    )
+
+                    if let issue = appGroupIssue {
+                        Text(issue.message)
+                            .font(SayoType.micro)
+                            .foregroundColor(issue == .unauthorized ? Theme.danger : Theme.warning)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    if appGroups.hasUnauthorized {
+                        Text(L("Remove unauthorized App Groups before signing."))
+                            .font(SayoType.micro)
+                            .foregroundColor(Theme.danger)
+                    }
+                }
+            }
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Theme.surface)
+                    .overlay(RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                        .stroke(Theme.border, lineWidth: 0.7))
             )
         }
     }
@@ -614,8 +791,8 @@ struct SignView: View {
                         }
                     }
                     .buttonStyle(PrimaryButtonStyle())
-                    .disabled(signing || cert == nil)
-                    .opacity(signing || cert == nil ? 0.55 : 1)
+                    .disabled(signing || cert == nil || appGroups.hasUnauthorized)
+                    .opacity(signing || cert == nil || appGroups.hasUnauthorized ? 0.55 : 1)
                 }
             }
             .padding(.horizontal, Theme.Space.screen)
@@ -693,6 +870,11 @@ struct SignView: View {
 
     func sign() async {
         guard let c = cert else { error = L("Choose a certificate"); return }
+        guard !appGroups.hasUnauthorized else {
+            error = L("Remove unauthorized App Groups before signing.")
+            Haptics.error()
+            return
+        }
         error = nil
         signingError = nil
         done = nil
@@ -704,6 +886,8 @@ struct SignView: View {
         opts.bundleID = bundleID.trimmingCharacters(in: .whitespaces)
         if opts.bundleID.isEmpty && keepOwnID && explicitBundle != nil { opts.bundleID = app.bundleID }
         opts.displayName = name.trimmingCharacters(in: .whitespaces)
+        opts.appGroups = appGroups.requested
+        opts.manageAppGroups = appGroupsManaged
         opts.shortVersion = version.trimmingCharacters(in: .whitespaces)
         opts.minIOS = minIOS.trimmingCharacters(in: .whitespaces)
         opts.iconPNG = iconURL
